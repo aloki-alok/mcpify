@@ -1,5 +1,9 @@
 # mcpify
 
+[![release](https://img.shields.io/github/v/release/aloki-alok/mcpify?label=release)](https://github.com/aloki-alok/mcpify/releases)
+[![ci](https://img.shields.io/github/actions/workflow/status/aloki-alok/mcpify/ci.yml?branch=main&label=ci)](https://github.com/aloki-alok/mcpify/actions/workflows/ci.yml)
+[![license](https://img.shields.io/badge/license-MIT-blue)](./LICENSE)
+
 Turn any OpenAPI 3.x or Swagger 2.0 spec into a working MCP server in one
 command.
 
@@ -10,10 +14,16 @@ API.
 
 ![mcpify listing the tools an OpenAPI spec exposes](./docs/demo.gif)
 
+It works with any MCP client, such as Claude Desktop, Claude Code or Cursor. If
+you have a REST API with an OpenAPI file, your agent can call it in a minute.
+
 ```
 mcpify ls openapi.yaml        # preview the tools a spec exposes
 mcpify openapi.yaml           # serve it as an MCP server
 ```
+
+Other projects share the name mcpify. This one is a single static Go binary:
+`brew install aloki-alok/tap/mcpify`.
 
 ## Install
 
@@ -129,6 +139,10 @@ Any client that launches a server over stdio works. For example:
 }
 ```
 
+For Claude Code:
+
+    claude mcp add petstore -- mcpify --base https://api.example.com /path/to/openapi.json
+
 ## How arguments map
 
 Each operation's path, query, header, and cookie parameters become tool
@@ -171,4 +185,5 @@ rest of the spec still serves.
 
 ## License
 
-MIT
+MIT, see [LICENSE](./LICENSE). Built by [Alok Ranjan](https://alokranjan.me/).
+More on [the project page](https://alokranjan.me/projects/mcpify/).
