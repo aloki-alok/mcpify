@@ -54,11 +54,12 @@ func serve(version string, args []string) int {
 
 	// Explicit HTTP server.
 	if o.http != "" {
-		if !isPortFree(o.http) {
-			fmt.Fprintf(os.Stderr, "mcpify: %s is already in use; try --http %s\n", o.http, nextFreePort(o.http))
+		addr := listenAddr(o.http)
+		if !isPortFree(addr) {
+			fmt.Fprintf(os.Stderr, "mcpify: %s is already in use; try --http %s\n", addr, nextFreePort(addr))
 			return 1
 		}
-		return serveHTTP(srv, o.http, name, base, len(defs))
+		return serveHTTP(srv, addr, name, base, len(defs))
 	}
 
 	// stdio: a client spawned us over a pipe, or --stdio forces it. Serve quietly;
