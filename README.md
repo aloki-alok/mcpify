@@ -79,8 +79,15 @@ Serve over HTTP at a fixed address:
 mcpify --http :8080 ./petstore.yaml
 ```
 
-The MCP endpoint is `http://localhost:8080/mcp`. The root URL serves a short
-plain-text page describing the server, for anyone who opens it in a browser.
+The MCP endpoint is `http://127.0.0.1:8080/mcp`. A port with no host listens on
+127.0.0.1 only. Pass `--http 0.0.0.0:8080` to listen on every interface.
+
+Every request to `/mcp` needs a bearer token. mcpify makes a new one at startup
+and prints it with ready-to-run connect commands. Set `MCPIFY_HTTP_TOKEN` to
+pick your own. Requests from a browser page on another site get 403.
+
+The root URL serves a short plain-text page describing the server, for anyone
+who opens it in a browser.
 
 Forward auth and override the upstream base URL:
 
@@ -159,7 +166,7 @@ request.
 | `--base <url>` | upstream base URL, overriding the spec's `servers` |
 | `-H, --header "Name: value"` | header sent on every upstream request (repeatable) |
 | `--header-env "Name=VAR"` | like `-H`, value read from environment variable `VAR` (repeatable) |
-| `--http <addr>` | serve over HTTP at `addr` (MCP endpoint at `/mcp`) |
+| `--http <addr>` | serve over HTTP at `addr` (MCP endpoint at `/mcp`, bearer token required, 127.0.0.1 when no host is given) |
 | `--stdio` | serve stdio even in a terminal, skipping the menu |
 | `--read-only` | expose only GET and HEAD operations |
 | `--include <pattern>` | keep only operations whose tool name, operationId, or path match (repeatable) |

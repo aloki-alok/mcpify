@@ -48,7 +48,7 @@ Options:
   --header-env "Name=VAR"    like -H, but the value is read from environment
                              variable VAR, so secrets stay off the command line
                              and out of printed client configs (repeatable)
-  --http <addr>              serve over HTTP at addr (e.g. :8080) instead of stdio
+  --http <addr>              serve over HTTP at addr (e.g. :8080, 127.0.0.1 only) with a bearer token
   --read-only                only expose GET and HEAD operations
   --include <pattern>        keep operations whose tool name, operationId, or path
                              match (substring, or a glob when it has *; repeatable)

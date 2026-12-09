@@ -3,6 +3,8 @@ package cli
 import (
 	"bufio"
 	"context"
+	"crypto/rand"
+	"encoding/hex"
 	"fmt"
 	"io"
 	"maps"
@@ -70,19 +72,22 @@ func header(s ui.Style, name, base string, n int) {
 func serveHTTP(srv *sdk.Server, addr, name, base string, n int) int {
 	s := ui.For(os.Stdout)
 	endpoint := endpointURL(addr)
+	token := httpToken()
+	authHeader := `"Authorization: Bearer ` + token + `"`
 
 	fmt.Println()
 	fmt.Printf("  %s   %s\n", s.Dim("MCP endpoint"), s.Bold(endpoint))
+	fmt.Printf("  %s   %s\n", s.Dim("bearer token"), s.Bold(token))
 	fmt.Println()
 	fmt.Println("  " + s.Dim("connect a client:"))
-	fmt.Printf("    %s %s\n", s.Dim("mctop"), endpoint)
-	fmt.Printf("    %s\n", s.Dim("claude mcp add --transport http "+slug(name)+" "+endpoint))
-	fmt.Printf("    %s\n", s.Dim("Cursor / Claude Desktop: add a streamable-HTTP server at that URL"))
+	fmt.Printf("    %s\n", s.Dim("mctop "+endpoint+" -H "+authHeader))
+	fmt.Printf("    %s\n", s.Dim("claude mcp add --transport http "+slug(name)+" "+endpoint+" --header "+authHeader))
+	fmt.Printf("    %s\n", s.Dim("Cursor / Claude Desktop: add a streamable-HTTP server at that URL with that header"))
 	fmt.Printf("\n  %s\n", s.Dim("serving · Ctrl-C to stop"))
 
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
-	if err := server.RunHTTP(ctx, srv, addr, infoPage(name, base, n, endpoint)); err != nil && err != context.Canceled {
+	if err := server.RunHTTP(ctx, srv, addr, token, infoPage(name, base, n, endpoint)); err != nil && err != context.Canceled {
 		fmt.Fprintln(os.Stderr, "mcpify:", err)
 		return 1
 	}
@@ -176,10 +181,8 @@ func infoPage(name, base string, n int, endpoint string) string {
 
 MCP endpoint (streamable HTTP): %s
 
-connect:
-  mctop %s
-  claude mcp add --transport http %s %s
-`, name, n, base, endpoint, endpoint, slug(name), endpoint)
+Requests to /mcp need the bearer token mcpify printed at startup.
+`, name, n, base, endpoint)
 }
 
 // endpointURL turns a listen address into the URL a client connects to,
@@ -193,6 +196,26 @@ func endpointURL(addr string) string {
 		host = "localhost"
 	}
 	return "http://" + net.JoinHostPort(host, port) + "/mcp"
+}
+
+func listenAddr(addr string) string {
+	host, port, err := net.SplitHostPort(addr)
+	if err != nil {
+		return net.JoinHostPort("127.0.0.1", addr)
+	}
+	if host == "" {
+		host = "127.0.0.1"
+	}
+	return net.JoinHostPort(host, port)
+}
+
+func httpToken() string {
+	if token := os.Getenv("MCPIFY_HTTP_TOKEN"); token != "" {
+		return token
+	}
+	secret := make([]byte, 32)
+	rand.Read(secret)
+	return hex.EncodeToString(secret)
 }
 
 // freePort asks the OS for an open port on the loopback interface.

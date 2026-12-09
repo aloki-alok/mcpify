@@ -2,8 +2,11 @@ package server
 
 import (
 	"context"
+	"crypto/subtle"
 	"io"
+	"net"
 	"net/http"
+	"net/url"
 	"time"
 
 	sdk "github.com/modelcontextprotocol/go-sdk/mcp"
@@ -21,15 +24,8 @@ func RunStdio(ctx context.Context, srv *sdk.Server) error {
 // a human who opens the root URL in a browser gets an explanation instead of a
 // protocol error. The same server instance is shared across sessions. It blocks
 // until ctx is cancelled or the listener fails.
-func RunHTTP(ctx context.Context, srv *sdk.Server, addr, infoText string) error {
-	mcpHandler := sdk.NewStreamableHTTPHandler(func(*http.Request) *sdk.Server { return srv }, nil)
-	mux := http.NewServeMux()
-	mux.Handle("/mcp", mcpHandler)
-	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("Content-Type", "text/plain; charset=utf-8")
-		io.WriteString(w, infoText)
-	})
-	httpSrv := &http.Server{Addr: addr, Handler: mux}
+func RunHTTP(ctx context.Context, srv *sdk.Server, addr, token, infoText string) error {
+	httpSrv := &http.Server{Addr: addr, Handler: Handler(srv, token, infoText)}
 
 	errc := make(chan error, 1)
 	go func() { errc <- httpSrv.ListenAndServe() }()
@@ -43,4 +39,44 @@ func RunHTTP(ctx context.Context, srv *sdk.Server, addr, infoText string) error 
 	case err := <-errc:
 		return err
 	}
+}
+
+func Handler(srv *sdk.Server, token, infoText string) http.Handler {
+	mcpHandler := sdk.NewStreamableHTTPHandler(func(*http.Request) *sdk.Server { return srv }, nil)
+	mux := http.NewServeMux()
+	mux.Handle("/mcp", requireLocalOriginAndToken(token, mcpHandler))
+	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "text/plain; charset=utf-8")
+		io.WriteString(w, infoText)
+	})
+	return mux
+}
+
+func requireLocalOriginAndToken(token string, next http.Handler) http.Handler {
+	want := []byte("Bearer " + token)
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if origin := r.Header.Get("Origin"); origin != "" && !isLoopbackOrigin(origin) {
+			http.Error(w, "cross-origin requests are not allowed", http.StatusForbidden)
+			return
+		}
+		if subtle.ConstantTimeCompare([]byte(r.Header.Get("Authorization")), want) != 1 {
+			w.Header().Set("WWW-Authenticate", "Bearer")
+			http.Error(w, "missing or wrong bearer token", http.StatusUnauthorized)
+			return
+		}
+		next.ServeHTTP(w, r)
+	})
+}
+
+func isLoopbackOrigin(origin string) bool {
+	u, err := url.Parse(origin)
+	if err != nil || (u.Scheme != "http" && u.Scheme != "https") {
+		return false
+	}
+	host := u.Hostname()
+	if host == "localhost" {
+		return true
+	}
+	ip := net.ParseIP(host)
+	return ip != nil && ip.IsLoopback()
 }

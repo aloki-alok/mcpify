@@ -19,6 +19,35 @@ func TestEndpointURL(t *testing.T) {
 	}
 }
 
+func TestListenAddrDefaultsToLoopback(t *testing.T) {
+	cases := map[string]string{
+		":8080":          "127.0.0.1:8080",
+		"8080":           "127.0.0.1:8080",
+		"0.0.0.0:8080":   "0.0.0.0:8080",
+		"localhost:9000": "localhost:9000",
+	}
+	for in, want := range cases {
+		if got := listenAddr(in); got != want {
+			t.Errorf("listenAddr(%q) = %q, want %q", in, got, want)
+		}
+	}
+}
+
+func TestHTTPTokenFromEnv(t *testing.T) {
+	t.Setenv("MCPIFY_HTTP_TOKEN", "from-env")
+	if got := httpToken(); got != "from-env" {
+		t.Fatalf("httpToken() = %q, want from-env", got)
+	}
+}
+
+func TestHTTPTokenIsRandomWithoutEnv(t *testing.T) {
+	t.Setenv("MCPIFY_HTTP_TOKEN", "")
+	first, second := httpToken(), httpToken()
+	if len(first) != 64 || first == second {
+		t.Fatalf("want two different 64-char tokens, got %q and %q", first, second)
+	}
+}
+
 func TestSlug(t *testing.T) {
 	cases := map[string]string{
 		"OmniDimension API": "omnidimension-api",
