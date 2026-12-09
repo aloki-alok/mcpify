@@ -45,17 +45,26 @@ func TestHandlerRejectsWrongToken(t *testing.T) {
 }
 
 func TestHandlerRejectsForeignOrigin(t *testing.T) {
-	code := postMCP(t, testHandler(), map[string]string{
-		"Authorization": "Bearer " + testToken,
-		"Origin":        "https://evil.example",
-	})
-	if code != http.StatusForbidden {
-		t.Fatalf("foreign origin: got %d, want 403", code)
+	for _, origin := range []string{
+		"https://evil.example",
+		"null",
+		"http://localhost.evil.com",
+		"http://127.0.0.1.evil.com",
+		"http://127.0.0.1@evil.com",
+		"file://localhost",
+	} {
+		code := postMCP(t, testHandler(), map[string]string{
+			"Authorization": "Bearer " + testToken,
+			"Origin":        origin,
+		})
+		if code != http.StatusForbidden {
+			t.Fatalf("origin %q: got %d, want 403", origin, code)
+		}
 	}
 }
 
 func TestHandlerAcceptsTokenFromLocalOrigin(t *testing.T) {
-	for _, origin := range []string{"", "http://localhost:3000", "http://127.0.0.1:8080", "http://[::1]:9000"} {
+	for _, origin := range []string{"", "http://localhost:3000", "http://LOCALHOST:3000", "http://127.0.0.1:8080", "http://[::1]:9000"} {
 		headers := map[string]string{"Authorization": "Bearer " + testToken}
 		if origin != "" {
 			headers["Origin"] = origin
