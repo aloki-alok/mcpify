@@ -4,6 +4,11 @@
 [![ci](https://img.shields.io/github/actions/workflow/status/aloki-alok/mcpify/ci.yml?branch=main&label=ci)](https://github.com/aloki-alok/mcpify/actions/workflows/ci.yml)
 [![license](https://img.shields.io/badge/license-MIT-blue)](./LICENSE)
 
+> **mcpify now lives in [mctop](https://github.com/aloki-alok/mctop) as `mctop gen`.**
+> It serves the same specs and adds `--shape task`, which groups operations into
+> one tool per resource. `mctop eval` measures which shape agents use better.
+> This repo keeps working, but new features land in mctop.
+
 Turn any OpenAPI 3.x or Swagger 2.0 spec into a working MCP server in one
 command.
 
